@@ -25,6 +25,22 @@
   --measure: 40rem;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #1b1a17;
+    --card: #24221e;
+    --ink: #ece6da;
+    --ink-soft: #bdb5a8;
+    --rule: #3a362f;
+    --sage: #9cbf94;
+    --sage-fill: #2d3a2a;
+    --terra: #e08a6c;
+    --mustard-fill: #3d3420;
+    --link: #8fbbe0;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
