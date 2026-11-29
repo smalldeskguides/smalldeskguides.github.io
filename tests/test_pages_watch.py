@@ -147,7 +147,8 @@ class PagesEvidence(unittest.TestCase):
 
     def test_current_public_inventory_includes_all_five_notices(self):
         files = public_files(ROOT)
-        self.assertEqual(len(files), 26)
+        self.assertEqual(len(files), 27)
+        self.assertIn("assets/favicon.svg", files)
         self.assertIn("assets/fonts/provenance.json", files)
         self.assertEqual(sum(name.startswith("assets/fonts/licenses/") for name in files), 4)
 
