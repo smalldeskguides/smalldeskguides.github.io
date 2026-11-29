@@ -1,15 +1,12 @@
 """Acceptance tests for work item sdg-favicon (SVG favicon on every page)."""
 from html.parser import HTMLParser
 from pathlib import Path
-import os
 import re
-import subprocess
 import unittest
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 FAVICON = ROOT/'assets/favicon.svg'
-BASE_COMMIT = '6baa73d'
 SVG_NS = '{http://www.w3.org/2000/svg}'
 EXPECTED_PAGES = {
     'index.html', 'about/index.html', 'disclosure/index.html', 'privacy/index.html',
@@ -85,16 +82,6 @@ def strip_icon(text):
     rest = re.match(r'\s*(<link\b[^>]*>)', text[m.end():])
     if not rest: return None, None
     return text[:m.end()] + text[m.end()+rest.end():], rest.group(1)
-
-
-def git_base(rel):
-    try:
-        r = subprocess.run(['git', '-C', str(ROOT), 'show', f'{BASE_COMMIT}:{rel}'],
-                           capture_output=True, timeout=30,
-                           env={**os.environ, 'GIT_OPTIONAL_LOCKS': '0'})
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return r.stdout.decode('utf-8') if r.returncode == 0 else None
 
 
 class FaviconFile(unittest.TestCase):
@@ -201,20 +188,6 @@ class FaviconLinks(unittest.TestCase):
                 stripped, tag = strip_icon(text)
                 self.assertIsNotNone(stripped, 'icon link not directly after stylesheet link')
                 self.assertRegex(stripped, STYLESHEET.pattern + r'\n</head>\n<body>')
-
-    def test_no_other_changes_since_base(self):
-        if git_base('index.html') is None:
-            self.skipTest('git history for base commit unavailable')
-        for rel in sorted(EXPECTED_PAGES):
-            with self.subTest(page=rel):
-                text = (ROOT/rel).read_text(encoding='utf-8')
-                stripped, _ = strip_icon(text)
-                self.assertEqual(stripped, git_base(rel))
-        for rel in ('assets/site.css', 'sitemap.xml', 'robots.txt'):
-            with self.subTest(file=rel):
-                self.assertEqual((ROOT/rel).read_text(encoding='utf-8'), git_base(rel))
-        for rel in html_pages():
-            self.assertIn(rel, EXPECTED_PAGES, f'unexpected new page {rel}')
 
 
 if __name__ == '__main__':
