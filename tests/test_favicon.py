@@ -208,6 +208,8 @@ class FaviconLinks(unittest.TestCase):
         for rel in sorted(EXPECTED_PAGES):
             with self.subTest(page=rel):
                 text = (ROOT/rel).read_text(encoding='utf-8')
+                # Later work item sdg-theme-color-2 adds one theme-color meta line.
+                text = re.sub(r'(?m)^<meta name="theme-color" content="[^"]*">\n', '', text, count=1)
                 stripped, _ = strip_icon(text)
                 self.assertEqual(stripped, git_base(rel))
         for rel in ('assets/site.css', 'sitemap.xml', 'robots.txt'):
