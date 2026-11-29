@@ -87,6 +87,29 @@ def strip_icon(text):
     return text[:m.end()] + text[m.end()+rest.end():], rest.group(1)
 
 
+# Later work item sdg-dark-mode adds a color-scheme meta and a dark media block;
+# remove those before comparing against the favicon base commit.
+COLOR_SCHEME_META = re.compile(
+    r'[ \t]*<meta\s+name="color-scheme"\s+content="light dark"\s*/?>[ \t]*\r?\n?')
+
+
+def without_later_items(text, css=False):
+    if not css:
+        return COLOR_SCHEME_META.sub('', text)
+    m = re.search(r'\s*@media[^{;]*\(\s*prefers-color-scheme\s*:\s*dark\s*\)[^{;]*\{', text)
+    if not m:
+        return text
+    depth, k = 1, m.end()
+    while k < len(text) and depth:
+        depth += {'{': 1, '}': -1}.get(text[k], 0)
+        k += 1
+    return text[:m.start()] + ' ' + text[k:]
+
+
+def ws(text):
+    return re.sub(r'\s+', ' ', text).strip()
+
+
 def git_base(rel):
     try:
         r = subprocess.run(['git', '-C', str(ROOT), 'show', f'{BASE_COMMIT}:{rel}'],
@@ -208,9 +231,13 @@ class FaviconLinks(unittest.TestCase):
         for rel in sorted(EXPECTED_PAGES):
             with self.subTest(page=rel):
                 text = (ROOT/rel).read_text(encoding='utf-8')
-                stripped, _ = strip_icon(text)
+                stripped, _ = strip_icon(without_later_items(text))
                 self.assertEqual(stripped, git_base(rel))
-        for rel in ('assets/site.css', 'sitemap.xml', 'robots.txt'):
+        with self.subTest(file='assets/site.css'):
+            css = (ROOT/'assets/site.css').read_text(encoding='utf-8')
+            self.assertEqual(ws(without_later_items(css, css=True)),
+                             ws(git_base('assets/site.css')))
+        for rel in ('sitemap.xml', 'robots.txt'):
             with self.subTest(file=rel):
                 self.assertEqual((ROOT/rel).read_text(encoding='utf-8'), git_base(rel))
         for rel in html_pages():
